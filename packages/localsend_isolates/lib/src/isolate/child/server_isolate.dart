@@ -103,7 +103,10 @@ class HttpServerPrepareUploadDecisionTask implements BaseHttpServerTask {
   /// `null` declines the request.
   final HttpServerReceiveConfig? config;
 
+  final String sessionId;
+
   HttpServerPrepareUploadDecisionTask({
+    required this.sessionId,
     required this.config,
   });
 }
@@ -382,6 +385,7 @@ class _ReceiveSession {
 final _receiveSessionProvider = Provider((ref) => _ReceiveSessionHolder());
 
 class _ReceiveSessionHolder {
+  String? pendingSessionId;
   _ReceiveSession? session;
 }
 
@@ -466,6 +470,7 @@ Future<void> setupHttpServerIsolate(
                   // The Rust server is the authority on the single-session
                   // invariant: a new request means the old session is over.
                   holder.session = null;
+                  holder.pendingSessionId = sessionId;
                   emit(
                     HttpServerPrepareUploadEvent(
                       sessionId: sessionId,
@@ -520,6 +525,7 @@ Future<void> setupHttpServerIsolate(
                     ),
                   );
                 case RsServerEvent_PrepareUploadAborted(:final sessionId):
+                  if (holder.pendingSessionId == sessionId) holder.pendingSessionId = null;
                   emit(
                     HttpServerPrepareUploadAbortedEvent(
                       sessionId: sessionId,
@@ -574,11 +580,23 @@ Future<void> setupHttpServerIsolate(
           );
           return;
         case HttpServerPrepareUploadDecisionTask decisionTask:
+          final holder = ref.read(_receiveSessionProvider);
+          if (holder.pendingSessionId != decisionTask.sessionId) return;
+          holder.pendingSessionId = null;
           final config = decisionTask.config;
           // An empty fileNameMap accepts nothing: the Rust server responds
           // with 204 and creates no session.
-          ref.read(_receiveSessionProvider).session = config == null || config.fileNameMap.isEmpty ? null : _ReceiveSession(config);
-          await ref.read(httpServerProvider).respondPrepareUpload(acceptedFileIds: config?.fileNameMap.keys.toList());
+          holder.session = config == null || config.fileNameMap.isEmpty ? null : _ReceiveSession(config);
+          try {
+            await ref
+                .read(httpServerProvider)
+                .respondPrepareUpload(sessionId: decisionTask.sessionId, acceptedFileIds: config?.fileNameMap.keys.toList());
+          } catch (e) {
+            // Rust can already have processed a cancellation while its Dart event is still queued.
+            // A late notification action must not terminate this isolate or clear a newer session.
+            if (holder.session?.config.sessionId == decisionTask.sessionId) holder.session = null;
+            _logger.warning('Upload request ended before the decision arrived', e);
+          }
           return;
         case HttpServerCancelSessionTask cancelTask:
           final holder = ref.read(_receiveSessionProvider);

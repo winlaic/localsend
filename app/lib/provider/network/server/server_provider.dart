@@ -228,6 +228,7 @@ class ServerService extends Notifier<ServerState?> {
 
   Future<void> stopServer() async {
     _logger.info('Stopping server...');
+    _receiveController.closeSession();
     await _subscription?.cancel();
     _subscription = null;
     await ref.redux(parentIsolateProvider).dispatchAsync(IsolateHttpServerStopAction());
@@ -249,6 +250,8 @@ class ServerService extends Notifier<ServerState?> {
     await stopServer();
     return await startServer(alias: alias, port: port, https: https, web: web);
   }
+
+  void presentPending(String id) => _receiveController.presentPending(id);
 
   Future<void> acceptFileRequest(Map<String, String> fileNameMap) async {
     await _receiveController.acceptFileRequest(fileNameMap);

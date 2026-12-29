@@ -54,6 +54,8 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final Translations$networkInterfacesPage$zh_CN networkInterfacesPage = Translations$networkInterfacesPage$zh_CN.internal(_root);
   @override
+  late final Translations$backgroundReceiving$zh_CN backgroundReceiving = Translations$backgroundReceiving$zh_CN.internal(_root);
+  @override
   late final Translations$receiveHistoryPage$zh_CN receiveHistoryPage = Translations$receiveHistoryPage$zh_CN.internal(_root);
   @override
   late final Translations$apkPickerPage$zh_CN apkPickerPage = Translations$apkPickerPage$zh_CN.internal(_root);
@@ -297,6 +299,95 @@ class Translations$networkInterfacesPage$zh_CN extends Translations$networkInter
   String get whitelist => '白名单';
   @override
   String get blacklist => '黑名单';
+}
+
+// Path: backgroundReceiving
+class Translations$backgroundReceiving$zh_CN extends Translations$backgroundReceiving$en {
+  Translations$backgroundReceiving$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '后台接收';
+  @override
+  String get persistent => '持续后台接收';
+  @override
+  String get explain => '退出界面后仍可被发现和接收文件。可从常驻通知停止接收，会增加耗电。';
+  @override
+  String get temporary => '仅接收 30 分钟';
+  @override
+  String get stop => '停止后台接收';
+  @override
+  String get boot => '开机自启';
+  @override
+  String get bootNote => '重启后首次解锁时恢复接收。强行停止应用会阻止自动启动。';
+  @override
+  String get off => '已关闭';
+  @override
+  String get starting => '正在启动…';
+  @override
+  String get online => '正在监听局域网';
+  @override
+  String get waiting => '等待连接 Wi-Fi 或以太网';
+  @override
+  String minutes({required Object n}) => '剩余 ${n} 分钟';
+  @override
+  String get policy => '收到文件后，可在 90 秒内通过通知接受或拒绝。后台仅对已开启「收藏设备快速保存」且通过加密验证的收藏设备免确认。';
+  @override
+  String get checks => '权限与电池';
+  @override
+  String get notifications => '通知权限';
+  @override
+  String get allowed => '已允许';
+  @override
+  String get denied => '后台接收需要此权限';
+  @override
+  String get lan => '本地网络';
+  @override
+  String get battery => '电池优化';
+  @override
+  String get exempt => '已设为不优化';
+  @override
+  String get batteryNote => '切换到「所有应用」，找到 LocalSend · Winlaic，选择「不优化」。';
+  @override
+  String get restricted => '系统已限制后台活动，请在应用信息中允许后台运行。';
+  @override
+  String get saving => '系统省电模式已开启，可能影响设备发现。';
+  @override
+  String get details => '应用信息';
+  @override
+  String get failed => '无法启动接收，请检查通知、本地网络权限和监听端口。';
+  @override
+  String get rom => '手机管家与系统设置';
+  @override
+  String get auto => '允许自启动';
+  @override
+  String get lock => '锁定后台任务';
+  @override
+  String get manual => '以下设置随系统版本变化，需手动核对。锁定后台无法防止强行停止。';
+  @override
+  String get fallback => '此系统不支持直达，请按页面说明手动设置。';
+  @override
+  String get xiaomi => '手机管家 → 应用管理 → 权限 → 自启动管理，允许后台自启动。应用智能省电选「无限制」。';
+  @override
+  String get huawei => '手机管家或系统管家 → 应用启动管理，关闭自动管理，允许自启动、关联启动和后台活动。';
+  @override
+  String get oppo => '设置 → 应用 → 自启动管理。再到电池 → 应用耗电管理，允许后台活动。';
+  @override
+  String get vivo => 'i 管家 → 应用管理 → 权限管理 → 自启动。再到电池 → 后台耗电管理，允许后台高耗电。';
+  @override
+  String get meizu => '手机管家 → 权限管理 → 后台管理，允许后台运行，并开启自启动。';
+  @override
+  String get samsung => '电池 → 后台使用限制 → 从不自动休眠的应用，添加 LocalSend。';
+  @override
+  String get other => '在系统设置或手机管家中搜索「自启动」「后台运行」和「电池用量」，允许后台活动并设为不受限制。';
+  @override
+  String get hold => '进入最近任务，长按 LocalSend 卡片并点锁形图标。部分版本在手机管家 → 加速 → 锁定应用。';
+  @override
+  String get down => '进入最近任务，下拉 LocalSend 卡片，确认出现锁形图标。';
+  @override
+  String get more => '进入最近任务，点应用图标或卡片右上角菜单，选择「锁定」或「保持打开」。部分系统无此选项。';
 }
 
 // Path: receiveHistoryPage

@@ -488,9 +488,16 @@ impl RsHttpServer {
     /// Passing `None` declines the request.
     pub async fn respond_prepare_upload(
         &self,
+        session_id: String,
         accepted_file_ids: Option<Vec<String>>,
     ) -> anyhow::Result<()> {
-        let Some((_, decision_tx)) = self.pending_decision.lock().await.take() else {
+        // A notification action can arrive after the sender cancelled and a
+        // different peer requested a transfer. Keep the new responder intact.
+        let mut pending = self.pending_decision.lock().await;
+        if pending.as_ref().is_some_and(|(id, _)| id != &session_id) {
+            return Err(anyhow::anyhow!("Stale prepare-upload decision"));
+        }
+        let Some((_, decision_tx)) = pending.take() else {
             return Err(anyhow::anyhow!("No pending prepare-upload request"));
         };
 

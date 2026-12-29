@@ -23,6 +23,10 @@ class ForegroundService {
 
   static bool _initialized = false;
   static bool _running = false;
+
+  /// A long-lived Android receiving service may already own the notification.
+  static Future<void> Function(String?)? receivingService;
+  static Future<void> Function(String?)? _activeReceiver;
   static DateTime? _lastUpdate;
   static String? _lastTitle;
   static String? _lastText;
@@ -62,6 +66,14 @@ class ForegroundService {
     _lastText = null;
     _queue.add(() async {
       if (_running) {
+        return;
+      }
+
+      final receiver = receivingService;
+      if (receiver != null) {
+        await receiver('$title · $text');
+        _activeReceiver = receiver;
+        _running = true;
         return;
       }
 
@@ -114,6 +126,10 @@ class ForegroundService {
         return;
       }
 
+      if (_activeReceiver != null) {
+        await _activeReceiver!('$title · $text');
+        return;
+      }
       final result = await FlutterForegroundTask.updateService(notificationTitle: title, notificationText: text);
       if (result is ServiceRequestFailure) {
         _logger.warning('Could not update the foreground service', result.error);
@@ -136,6 +152,12 @@ class ForegroundService {
       }
 
       _running = false;
+      final receiver = _activeReceiver;
+      _activeReceiver = null;
+      if (receiver != null) {
+        await receiver(null);
+        return;
+      }
       final result = await FlutterForegroundTask.stopService();
       if (result is ServiceRequestFailure) {
         _logger.warning('Could not stop the foreground service', result.error);

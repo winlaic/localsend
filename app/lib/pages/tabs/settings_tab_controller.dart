@@ -8,6 +8,7 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
+import 'package:localsend_app/util/native/background_receiving.dart';
 import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/software_rendering_helper.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
@@ -170,7 +171,10 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
           context.showSnackBar(e.toString());
         }
       },
-      onTapStopServer: () async => await _serverService.stopServer(),
+      onTapStopServer: () async {
+        if (BackgroundReceiving.enabled) await BackgroundReceiving.command('disable');
+        await _serverService.stopServer();
+      },
       onTapAdvanced: (advanced) => redux.dispatch(SetAdvancedAction(advanced)),
     );
   }

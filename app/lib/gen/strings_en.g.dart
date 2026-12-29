@@ -52,6 +52,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$settingsTab$en settingsTab = Translations$settingsTab$en.internal(_root);
   late final Translations$troubleshootPage$en troubleshootPage = Translations$troubleshootPage$en.internal(_root);
   late final Translations$networkInterfacesPage$en networkInterfacesPage = Translations$networkInterfacesPage$en.internal(_root);
+  late final Translations$backgroundReceiving$en backgroundReceiving = Translations$backgroundReceiving$en.internal(_root);
   late final Translations$receiveHistoryPage$en receiveHistoryPage = Translations$receiveHistoryPage$en.internal(_root);
   late final Translations$apkPickerPage$en apkPickerPage = Translations$apkPickerPage$en.internal(_root);
   late final Translations$selectedFilesPage$en selectedFilesPage = Translations$selectedFilesPage$en.internal(_root);
@@ -329,6 +330,136 @@ class Translations$networkInterfacesPage$en {
 
   /// en: 'Blacklist'
   String get blacklist => 'Blacklist';
+}
+
+// Path: backgroundReceiving
+class Translations$backgroundReceiving$en {
+  Translations$backgroundReceiving$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Background receiving'
+  String get title => 'Background receiving';
+
+  /// en: 'Keep receiving'
+  String get persistent => 'Keep receiving';
+
+  /// en: 'Keep LocalSend discoverable after leaving the app. A persistent notification lets you stop listening. Uses more battery.'
+  String get explain => 'Keep LocalSend discoverable after leaving the app. A persistent notification lets you stop listening. Uses more battery.';
+
+  /// en: 'Receive for 30 minutes'
+  String get temporary => 'Receive for 30 minutes';
+
+  /// en: 'Stop receiving'
+  String get stop => 'Stop receiving';
+
+  /// en: 'Start on boot'
+  String get boot => 'Start on boot';
+
+  /// en: 'Resume after the first unlock. Force stopping the app prevents automatic startup.'
+  String get bootNote => 'Resume after the first unlock. Force stopping the app prevents automatic startup.';
+
+  /// en: 'Off'
+  String get off => 'Off';
+
+  /// en: 'Starting…'
+  String get starting => 'Starting…';
+
+  /// en: 'Listening on the local network'
+  String get online => 'Listening on the local network';
+
+  /// en: 'Waiting for Wi-Fi or Ethernet'
+  String get waiting => 'Waiting for Wi-Fi or Ethernet';
+
+  /// en: '{n} min left'
+  String minutes({required Object n}) => '${n} min left';
+
+  /// en: 'Use the notification to accept or decline files within 90 seconds. Only verified Favorites with Quick Save for Favorites enabled can bypass confirmation in the background.'
+  String get policy =>
+      'Use the notification to accept or decline files within 90 seconds. Only verified Favorites with Quick Save for Favorites enabled can bypass confirmation in the background.';
+
+  /// en: 'Permissions and battery'
+  String get checks => 'Permissions and battery';
+
+  /// en: 'Notifications'
+  String get notifications => 'Notifications';
+
+  /// en: 'Allowed'
+  String get allowed => 'Allowed';
+
+  /// en: 'Required to receive in the background'
+  String get denied => 'Required to receive in the background';
+
+  /// en: 'Local network'
+  String get lan => 'Local network';
+
+  /// en: 'Battery optimization'
+  String get battery => 'Battery optimization';
+
+  /// en: 'Exempt'
+  String get exempt => 'Exempt';
+
+  /// en: 'Select All apps, find LocalSend · Winlaic and choose Don’t optimize.'
+  String get batteryNote => 'Select All apps, find LocalSend · Winlaic and choose Don’t optimize.';
+
+  /// en: 'Background activity restricted. Allow background activity in app settings.'
+  String get restricted => 'Background activity restricted. Allow background activity in app settings.';
+
+  /// en: 'Battery Saver is active. The system may delay discovery.'
+  String get saving => 'Battery Saver is active. The system may delay discovery.';
+
+  /// en: 'App settings'
+  String get details => 'App settings';
+
+  /// en: 'Could not start receiving. Check notifications, network permissions and the server port.'
+  String get failed => 'Could not start receiving. Check notifications, network permissions and the server port.';
+
+  /// en: 'Device settings'
+  String get rom => 'Device settings';
+
+  /// en: 'Allow auto-start'
+  String get auto => 'Allow auto-start';
+
+  /// en: 'Lock in Recents'
+  String get lock => 'Lock in Recents';
+
+  /// en: 'These settings vary by OS version. Check them manually. Locking the task cannot prevent a force stop.'
+  String get manual => 'These settings vary by OS version. Check them manually. Locking the task cannot prevent a force stop.';
+
+  /// en: 'The shortcut is unavailable. Follow the steps in the guide.'
+  String get fallback => 'The shortcut is unavailable. Follow the steps in the guide.';
+
+  /// en: 'Security → Permissions → Autostart. In Battery saver choose No restrictions.'
+  String get xiaomi => 'Security → Permissions → Autostart. In Battery saver choose No restrictions.';
+
+  /// en: 'Phone Manager → App launch. Manage manually and allow auto-launch, secondary launch and running in background.'
+  String get huawei => 'Phone Manager → App launch. Manage manually and allow auto-launch, secondary launch and running in background.';
+
+  /// en: 'Settings → Apps → Auto launch. Under Battery → App battery management allow background activity.'
+  String get oppo => 'Settings → Apps → Auto launch. Under Battery → App battery management allow background activity.';
+
+  /// en: 'iManager → App management → Autostart. In Battery → Background power consumption management allow high background use.'
+  String get vivo => 'iManager → App management → Autostart. In Battery → Background power consumption management allow high background use.';
+
+  /// en: 'Security → Permissions → Background management. Allow running in background and auto-start.'
+  String get meizu => 'Security → Permissions → Background management. Allow running in background and auto-start.';
+
+  /// en: 'Battery → Background usage limits → Never auto sleeping apps. Add LocalSend.'
+  String get samsung => 'Battery → Background usage limits → Never auto sleeping apps. Add LocalSend.';
+
+  /// en: 'In system settings search for auto-start, background activity and unrestricted battery use.'
+  String get other => 'In system settings search for auto-start, background activity and unrestricted battery use.';
+
+  /// en: 'In Recents, press and hold the LocalSend card and tap the lock. On some versions use Security → Boost speed → Lock apps.'
+  String get hold => 'In Recents, press and hold the LocalSend card and tap the lock. On some versions use Security → Boost speed → Lock apps.';
+
+  /// en: 'In Recents, swipe down on the LocalSend card until a lock appears.'
+  String get down => 'In Recents, swipe down on the LocalSend card until a lock appears.';
+
+  /// en: 'In Recents, tap the app icon or card menu and choose Lock or Keep open if available.'
+  String get more => 'In Recents, tap the app icon or card menu and choose Lock or Keep open if available.';
 }
 
 // Path: receiveHistoryPage

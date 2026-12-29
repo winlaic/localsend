@@ -30,6 +30,7 @@ import 'package:localsend_app/provider/window_dimensions_provider.dart';
 import 'package:localsend_app/util/changelog.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
+import 'package:localsend_app/util/native/background_receiving.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/context_menu_helper.dart';
@@ -230,6 +231,7 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
   }
 
   try {
+    await BackgroundReceiving.beforeUiStart();
     await ref.notifier(serverProvider).startServerFromSettings();
   } catch (e) {
     if (context.mounted) {
@@ -238,7 +240,10 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
   }
 
   try {
-    ref.redux(nearbyDevicesProvider).dispatchAsync(StartDiscoveryListener()); // ignore: unawaited_futures
+    if (!BackgroundReceiving.discoveryStarted) {
+      ref.redux(nearbyDevicesProvider).dispatchAsync(StartDiscoveryListener()); // ignore: unawaited_futures
+    }
+    BackgroundReceiving.uiReady();
   } catch (e) {
     _logger.warning('Starting discovery listener failed', e);
   }
@@ -312,7 +317,10 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     }
   }
 
-  if (appStart && !hasInitialShare && (checkPlatformWithGallery() || checkPlatformCanReceiveShareIntent())) {
+  if (appStart &&
+      !hasInitialShare &&
+      ref.read(serverProvider)?.session == null &&
+      (checkPlatformWithGallery() || checkPlatformCanReceiveShareIntent())) {
     // Clear cache on every app start.
     // If we received a share intent, then don't clear it, otherwise the shared file will be lost.
     ref.global.dispatchAsync(ClearCacheAction()); // ignore: unawaited_futures

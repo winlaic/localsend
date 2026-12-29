@@ -21,6 +21,7 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/native/background_receiving.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
@@ -50,6 +51,9 @@ class ReceiveController {
 
   ReceiveController(this.server);
 
+  String? _preparing;
+  String? _backgroundSession;
+
   /// A device registered itself on this server.
   Future<void> onRegister(HttpServerRegisterEvent event) async {
     if (event.info.fingerprint == server.ref.read(securityProvider).certificateHash) {
@@ -74,10 +78,13 @@ class ReceiveController {
       closeSession();
     }
 
+    _preparing = event.sessionId;
     final settings = server.ref.read(settingsProvider);
     final destinationDir = settings.destination ?? await getDefaultDestinationDirectory();
     final cacheDir = await getCacheDirectory();
     final sessionId = event.sessionId;
+    if (_preparing != sessionId || server.getStateOrNull() == null) return;
+    _preparing = null;
     final files = {
       for (final entry in event.files.entries) entry.key: entry.value.toDart(),
     };
@@ -139,6 +146,23 @@ class ReceiveController {
       quickSave = true;
     }
 
+    if (BackgroundReceiving.inBackground) {
+      // Anonymous web clients and unverified HTTP identities always need consent.
+      _backgroundSession = sessionId;
+      final session = server.getState().session!;
+      if (BackgroundReceiving.mayAutoAccept(
+        message: session.isMessageRequest,
+        https: server.getState().https,
+        favorite: senderFavorite != null,
+        quickSaveFromFavorites: settings.quickSaveFromFavorites,
+      )) {
+        await acceptFileRequest({for (final f in files.values) f.id: f.fileName});
+      } else {
+        await BackgroundReceiving.request(sessionId, session.senderAlias, files.length, session.isMessageRequest);
+      }
+      return;
+    }
+
     if (quickSave) {
       // Push before accepting: the permission request in [acceptFileRequest] may block for a while.
       // ignore: use_build_context_synchronously, unawaited_futures
@@ -161,7 +185,18 @@ class ReceiveController {
       await showFromTray();
     }
 
-    final message = server.getState().session?.message;
+    presentPending(sessionId);
+  }
+
+  void presentPending(String id) {
+    final current = server.getStateOrNull()?.session;
+    if (current == null || current.sessionId != id || current.status != SessionStatus.waiting) return;
+    _backgroundSession = null;
+    unawaited(_showRequest(current));
+  }
+
+  Future<void> _showRequest(ReceiveSessionState current) async {
+    final message = current.message;
     if (message != null) {
       // Message already received
       await server.ref
@@ -181,6 +216,7 @@ class ReceiveController {
           );
     }
 
+    if (server.getStateOrNull()?.session?.sessionId != current.sessionId) return;
     final receiveProvider = ViewProvider((ref) {
       // No select: comparing the selected session runs the dart_mappable deep equality
       // over the whole files map on every state change.
@@ -193,6 +229,7 @@ class ReceiveController {
         files: session?.files.values.map((f) => f.file).toList() ?? [],
         message: message,
         onAccept: () async {
+          if (ref.read(serverProvider)?.session?.sessionId != current.sessionId) return;
           if (message != null) {
             // accept nothing
             await ref.notifier(serverProvider).acceptFileRequest({});
@@ -221,15 +258,15 @@ class ReceiveController {
           await ref.notifier(serverProvider).acceptFileRequest(selectedFiles);
         },
         onDecline: () {
-          ref.notifier(serverProvider).declineFileRequest();
+          if (ref.read(serverProvider)?.session?.sessionId == current.sessionId) ref.notifier(serverProvider).declineFileRequest();
         },
         onClose: () {
-          ref.notifier(serverProvider).closeSession();
+          if (ref.read(serverProvider)?.session?.sessionId == current.sessionId) ref.notifier(serverProvider).closeSession();
         },
       );
     });
 
-    server.ref.notifier(selectedReceivingFilesProvider).setFiles(files.values.toList());
+    server.ref.notifier(selectedReceivingFilesProvider).setFiles(current.files.values.map((e) => e.file).toList());
 
     // ignore: use_build_context_synchronously, unawaited_futures
     Routerino.context.push(() => ReceivePage(receiveProvider));
@@ -411,6 +448,11 @@ class ReceiveController {
         ),
       );
       final settings = server.ref.read(settingsProvider);
+      if (_backgroundSession == session.sessionId || BackgroundReceiving.inBackground) {
+        BackgroundReceiving.completed(!hasError);
+        if (!hasError && _backgroundSession == session.sessionId) closeSession();
+        return;
+      }
       // Only auto-close fully successful sessions: a failed file may still be
       // retried by the sender (e.g. after a checksum mismatch), which requires
       // the session to stay open.
@@ -425,6 +467,7 @@ class ReceiveController {
       if (quickSave) {
         // close the session **after** the response has been sent
         Future.delayed(Duration.zero, () {
+          if (server.getStateOrNull()?.session?.sessionId != session.sessionId) return;
           closeSession();
           _logger.info('Closing session');
 
@@ -465,8 +508,11 @@ class ReceiveController {
 
   /// The sender aborted the request while the user was still deciding.
   void onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent event) {
+    if (_preparing == event.sessionId) _preparing = null;
     final receiveSession = server.getStateOrNull()?.session;
-    if (receiveSession == null || receiveSession.sessionId != event.sessionId || receiveSession.status != SessionStatus.waiting) {
+    if (receiveSession == null ||
+        receiveSession.sessionId != event.sessionId ||
+        (receiveSession.status != SessionStatus.waiting && receiveSession.status != SessionStatus.sending)) {
       return;
     }
 
@@ -525,10 +571,13 @@ class ReceiveController {
       return;
     }
 
+    BackgroundReceiving.dismiss(session.sessionId);
     if (fileNameMap.isEmpty) {
       // nothing selected, the Rust server responds with 204 and creates no session
       // This usually happens for message transfers
-      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(config: _buildReceiveConfig(session, {})));
+      server.ref
+          .redux(parentIsolateProvider)
+          .dispatch(IsolateHttpServerPrepareUploadDecisionAction(sessionId: session.sessionId, config: _buildReceiveConfig(session, {})));
       closeSession();
       return;
     }
@@ -573,7 +622,7 @@ class ReceiveController {
     // auto-deny the request, but the round trip through the system permission activity
     // still blocks the UI noticeably.
     final androidSdkInt = server.ref.read(deviceInfoProvider).androidSdkInt;
-    if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 33) {
+    if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 33 && !BackgroundReceiving.inBackground) {
       try {
         final result = await Permission.storage.request();
         _logger.info('storage permission: $result');
@@ -587,17 +636,17 @@ class ReceiveController {
     //   from the background,
     // - the service may ask for the notification permission, which Android cancels when it overlaps
     //   with the storage permission requests above.
+    final updatedSession = server.getStateOrNull()?.session;
+    if (updatedSession == null || updatedSession.sessionId != session.sessionId || updatedSession.status != SessionStatus.sending) return;
     TransferNotification.start(sessionId: session.sessionId, receiving: true);
 
     // From here on, the server isolate receives all accepted files on its own
     // and reports back via upload progress/result events.
-    final updatedSession = server.getStateOrNull()?.session;
-    if (updatedSession == null) {
-      return;
-    }
     server.ref
         .redux(parentIsolateProvider)
-        .dispatch(IsolateHttpServerPrepareUploadDecisionAction(config: _buildReceiveConfig(updatedSession, fileNameMap)));
+        .dispatch(
+          IsolateHttpServerPrepareUploadDecisionAction(sessionId: session.sessionId, config: _buildReceiveConfig(updatedSession, fileNameMap)),
+        );
   }
 
   HttpServerReceiveConfig _buildReceiveConfig(ReceiveSessionState session, Map<String, String> fileNameMap) {
@@ -617,7 +666,7 @@ class ReceiveController {
       return;
     }
 
-    server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(config: null));
+    server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(sessionId: session.sessionId, config: null));
     closeSession();
   }
 
@@ -682,6 +731,8 @@ class ReceiveController {
       return;
     }
 
+    BackgroundReceiving.dismiss(sessionId);
+    _backgroundSession = null;
     TransferNotification.stop(sessionId);
 
     server.setState(
@@ -701,7 +752,8 @@ void _cancelBySender(ServerUtils server) {
 
   TransferNotification.stop(receiveSession.sessionId);
 
-  if (receiveSession.status == SessionStatus.waiting) {
+  final hidden = BackgroundReceiving.dismiss(receiveSession.sessionId);
+  if (!hidden && receiveSession.status == SessionStatus.waiting) {
     // received cancel during accept/decline
     // pop just in case if user is in [ReceiveOptionsPage]
     Routerino.context.popUntil(ReceivePage);

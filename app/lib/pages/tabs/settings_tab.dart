@@ -6,6 +6,7 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/about/about_page.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
 import 'package:localsend_app/pages/donation/donation_page.dart';
+import 'package:localsend_app/pages/settings/background_receiving_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -15,6 +16,7 @@ import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/i18n.dart';
+import 'package:localsend_app/util/native/background_receiving.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
@@ -170,6 +172,17 @@ class SettingsTab extends StatelessWidget {
             _SettingsSection(
               title: t.settingsTab.receive.title,
               children: [
+                if (checkPlatform([TargetPlatform.android]))
+                  ValueListenableBuilder(
+                    valueListenable: BackgroundReceiving.status,
+                    builder: (context, status, _) => _ButtonEntry(
+                      label: t.backgroundReceiving.title,
+                      buttonLabel: receivingStatus(status),
+                      onTap: () async {
+                        await context.push(() => const BackgroundReceivingPage());
+                      },
+                    ),
+                  ),
                 _BooleanEntry(
                   label: t.settingsTab.receive.quickSave,
                   value: vm.settings.quickSave,
