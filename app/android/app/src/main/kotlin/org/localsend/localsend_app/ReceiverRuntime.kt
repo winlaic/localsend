@@ -60,6 +60,7 @@ internal object ReceiverRuntime {
                             ReceivingSettings.boot(app, call.arguments == true)
                             result.success(null)
                         }
+                        "batterySettings" -> result.success(BatterySettings.open(activity, call.arguments as String))
                         "settings" -> result.success(ReceivingSettings.open(app, call.arguments as String))
                         "ready" -> {
                             ready = call.arguments == true

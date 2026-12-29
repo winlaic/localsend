@@ -10,6 +10,7 @@ void main() {
       'HUAWEI': ReceivingRom.huawei,
       'HONOR': ReceivingRom.huawei,
       'OPPO': ReceivingRom.oppo,
+      'OPLUS': ReceivingRom.oppo,
       'OnePlus': ReceivingRom.oppo,
       'realme': ReceivingRom.oppo,
       'vivo iQOO': ReceivingRom.vivo,

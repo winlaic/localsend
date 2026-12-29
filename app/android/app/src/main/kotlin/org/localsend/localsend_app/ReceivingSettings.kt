@@ -70,6 +70,7 @@ internal object ReceivingSettings {
             "enabled" to ReceiverRuntime.retained, "ready" to (service != null && ReceiverRuntime.ready),
             "temporary" to (deadline(ctx) != 0L), "boot" to prefs(ctx).getBoolean("boot", false),
             "remaining" to (deadline(ctx) - SystemClock.elapsedRealtime()).coerceAtLeast(0),
+            "packageName" to ctx.packageName,
             "brand" to (Build.MANUFACTURER + " " + Build.BRAND),
             "lan" to lan(ctx), "notifications" to notifications(ctx),
             "exempt" to power.isIgnoringBatteryOptimizations(ctx.packageName),
@@ -84,7 +85,6 @@ internal object ReceivingSettings {
         val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
         val intents = mutableListOf<Intent>()
         when (target) {
-            "battery" -> intents.add(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             "notifications" -> if (Build.VERSION.SDK_INT >= 26) {
                 intents.add(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             }

@@ -337,3 +337,25 @@ adb shell dumpsys battery reset
 **停止语义的边界**。Android「活动应用」中的停止会终止当前进程。测试中，通过 `cmd activity stop-app` 可以立即中止接收，退出原因为 `USER REQUESTED / STOP APP`。紧接着重启模拟器，系统未保留该退出记录，应用先前获得的开机自启授权仍然生效。代码会检查系统可用的退出原因及强行停止标志，但无法从已经丢失的系统记录判断用户意图。要同时关闭后续开机接收，请用 LocalSend 通知中的「停止接收」或应用内开关。Android 设置中的「强行停止」又是不同的操作。
 
 **还需要真机验证**。组播公告使用模拟器本机回环，文件传输走 ADB 端口转发。未覆盖真实路由器转发、厂商权限页可达性、数小时锁屏与深度休眠、SAF 目录跨重启授权、30 分钟自然到期和 Android 17 运行时权限。当前结果不能证明这些条件下的到达率。
+
+## 10. 电池优化入口更新（ARM64 构建 683）
+
+从 **设置 → 接收 → 后台接收 → 电池优化** 进入。无需等待系统记录耗电。只有用户点按「申请不优化」时才会针对当前安装包发起请求，拒绝后不会连续弹窗。未授权时仍能正常使用接收功能。
+
+1. **直接申请**。使用 [ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS](https://developer.android.com/reference/android/provider/Settings#ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) 并传入应用包名。该权限用于本地分发的 Winlaic 构建。若要发布到 Google Play，需另行检查[电源管理豁免的适用条件](https://developer.android.com/training/monitoring-device-state/doze-standby#exemption)。
+2. **系统电池优化列表**。直接申请入口不可用时尝试打开系统列表。用户也可以单独进入该列表管理授权。
+3. **后台耗电管理**。按厂商尝试打开对应设置页，失败时退回应用信息。即使系统能够打开空列表，也可返回选择此项。厂商后台运行开关和 Android 系统电池豁免分别管理。
+4. **ADB 命令**。如果系统页面隐藏了应用，展开后可分别复制下列命令。页面使用实际安装包名。命令需要用户在已授权手机的电脑上执行，应用不运行 shell，也不依赖 Shizuku。
+
+```sh
+# 加入白名单
+adb shell cmd deviceidle whitelist +org.localsend.localsend_app.winlaic
+# 查询，true 表示已豁免
+adb shell cmd deviceidle whitelist =org.localsend.localsend_app.winlaic
+# 撤销
+adb shell cmd deviceidle whitelist -org.localsend.localsend_app.winlaic
+```
+
+从系统界面返回后，应用用 [isIgnoringBatteryOptimizations](https://developer.android.com/reference/android/os/PowerManager#isIgnoringBatteryOptimizations(java.lang.String)) 读取实际状态。使用 ADB 后点「重新检测」即可。系统豁免不会自动授予厂商自启动权限或锁定最近任务。
+
+**验证范围**。Android 16 AOSP 模拟器在应用详情显示无耗电记录时，按包名的申请仍可唤起系统授权框。拒绝后显示未豁免，允许后显示已设为不优化。模拟器上验证了系统列表和应用详情回退。ADB 加入、查询及撤销均与页面重新检测结果一致。Flutter 应用测试共 176 项通过，含 320 逻辑像素宽度下的三条复制操作。厂商组件仅作为候选入口，尚未在各家定制系统上验证。

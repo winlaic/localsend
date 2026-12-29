@@ -349,6 +349,52 @@ class Translations$backgroundReceiving$zh_CN extends Translations$backgroundRece
   @override
   String get exempt => '已设为不优化';
   @override
+  String get notExempt => '尚未获得电池优化豁免';
+  @override
+  String get batteryIntro => '允许 LocalSend 在手机休眠时保持网络接收，可能增加耗电。手机厂商仍可单独限制后台运行。';
+  @override
+  String get batteryApply => '申请不优化';
+  @override
+  String get batterySummary => '可直接申请，无需先产生耗电记录';
+  @override
+  String get batteryMore => '其他设置方式';
+  @override
+  String get batteryList => '系统电池优化列表';
+  @override
+  String get batteryVendor => '后台耗电管理';
+  @override
+  String get batteryRefresh => '重新检测';
+  @override
+  String get batteryUnavailable => '系统未提供此入口，请尝试下方其他方式。';
+  @override
+  String batteryFallback({required Object page}) => '无法直达，已打开「${page}」。';
+  @override
+  String get batteryXiaomi => '手机管家 → 电池 → 应用智能省电，选择 LocalSend，设为「无限制」。';
+  @override
+  String get batteryHuawei => '手机管家 → 应用启动管理，找到 LocalSend，手动管理并开启「允许后台活动」。';
+  @override
+  String get batteryOppo => '设置 → 电池 → 应用耗电管理，选择 LocalSend，允许后台活动。';
+  @override
+  String get batteryVivo => '设置 → 电池 → 后台耗电管理，允许 LocalSend 后台高耗电。';
+  @override
+  String get batteryMeizu => '手机管家 → 权限管理 → 后台管理，允许 LocalSend 后台运行。';
+  @override
+  String get batteryOther => '在应用信息的「电池」或「应用耗电量」中允许后台使用，若有「不受限制」选项则选中它。';
+  @override
+  String get adbTitle => 'ADB 命令';
+  @override
+  String get adbSubtitle => '列表中找不到应用时使用';
+  @override
+  String get adbGuide => '在装有 ADB 的可信电脑上连接手机并授权 USB 调试。按需复制一条命令，在电脑终端执行后点「重新检测」。命令只管理本应用的系统电池豁免，不会更改厂商设置。';
+  @override
+  String get adbAdd => '加入白名单';
+  @override
+  String get adbCheck => '查询状态（true 表示已豁免）';
+  @override
+  String get adbRemove => '撤销豁免';
+  @override
+  String get adbMissing => '请重新打开页面读取应用包名。';
+  @override
   String get batteryNote => '切换到「所有应用」，找到 LocalSend · Winlaic，选择「不优化」。';
   @override
   String get restricted => '系统已限制后台活动，请在应用信息中允许后台运行。';

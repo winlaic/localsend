@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/pages/settings/battery_optimization_page.dart';
 import 'package:localsend_app/util/native/background_receiving.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:routerino/routerino.dart';
 
 enum ReceivingRom {
   xiaomi,
@@ -38,6 +40,19 @@ enum ReceivingRom {
       meizu => labels.meizu,
       samsung => labels.samsung,
       other => labels.other,
+    };
+  }
+
+  String get batteryGuide {
+    final labels = t.backgroundReceiving;
+    return switch (this) {
+      xiaomi => labels.batteryXiaomi,
+      huawei => labels.batteryHuawei,
+      oppo => labels.batteryOppo,
+      vivo => labels.batteryVivo,
+      meizu => labels.batteryMeizu,
+      samsung => labels.samsung,
+      other => labels.batteryOther,
     };
   }
 
@@ -188,7 +203,15 @@ class _BackgroundReceivingPageState extends State<BackgroundReceivingPage> {
                       'notifications',
                     ),
                     if (status['lan'] == false) link(Icons.lan_outlined, labels.lan, labels.denied, 'details'),
-                    link(Icons.battery_saver_outlined, labels.battery, status['exempt'] == true ? labels.exempt : labels.batteryNote, 'battery'),
+                    ListTile(
+                      leading: const Icon(Icons.battery_saver_outlined),
+                      title: Text(labels.battery),
+                      subtitle: Text(status['exempt'] == true ? labels.exempt : labels.batterySummary),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await context.push(() => BatteryOptimizationPage(vendorGuide: rom.batteryGuide));
+                      },
+                    ),
                     if (status['restricted'] == true) link(Icons.warning_amber, labels.details, labels.restricted, 'details'),
                     if (status['saving'] == true) note(labels.saving),
                     heading(labels.rom),

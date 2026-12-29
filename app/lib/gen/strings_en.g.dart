@@ -401,6 +401,77 @@ class Translations$backgroundReceiving$en {
   /// en: 'Exempt'
   String get exempt => 'Exempt';
 
+  /// en: 'Battery optimization is on'
+  String get notExempt => 'Battery optimization is on';
+
+  /// en: 'Exempting LocalSend can help it receive files while the phone sleeps. This may use more battery. Your phone can still apply its own background limits.'
+  String get batteryIntro =>
+      'Exempting LocalSend can help it receive files while the phone sleeps. This may use more battery. Your phone can still apply its own background limits.';
+
+  /// en: 'Request exemption'
+  String get batteryApply => 'Request exemption';
+
+  /// en: 'Request an exemption for this app'
+  String get batterySummary => 'Request an exemption for this app';
+
+  /// en: 'Other ways to manage battery use'
+  String get batteryMore => 'Other ways to manage battery use';
+
+  /// en: 'System optimization list'
+  String get batteryList => 'System optimization list';
+
+  /// en: 'Background battery usage'
+  String get batteryVendor => 'Background battery usage';
+
+  /// en: 'Check again'
+  String get batteryRefresh => 'Check again';
+
+  /// en: 'This shortcut is unavailable. Try the next option.'
+  String get batteryUnavailable => 'This shortcut is unavailable. Try the next option.';
+
+  /// en: 'Shortcut unavailable. Opened {page} instead.'
+  String batteryFallback({required Object page}) => 'Shortcut unavailable. Opened ${page} instead.';
+
+  /// en: 'In Security → Battery → App battery saver, select LocalSend and choose No restrictions.'
+  String get batteryXiaomi => 'In Security → Battery → App battery saver, select LocalSend and choose No restrictions.';
+
+  /// en: 'In App launch, manage LocalSend manually and enable Run in background.'
+  String get batteryHuawei => 'In App launch, manage LocalSend manually and enable Run in background.';
+
+  /// en: 'In Battery → App battery management, allow LocalSend to run in the background.'
+  String get batteryOppo => 'In Battery → App battery management, allow LocalSend to run in the background.';
+
+  /// en: 'In Battery → Background power consumption management, allow high background usage for LocalSend.'
+  String get batteryVivo => 'In Battery → Background power consumption management, allow high background usage for LocalSend.';
+
+  /// en: 'In Security → Permissions → Background management, allow LocalSend to run in the background.'
+  String get batteryMeizu => 'In Security → Permissions → Background management, allow LocalSend to run in the background.';
+
+  /// en: 'Open App info → Battery and allow unrestricted background use if available.'
+  String get batteryOther => 'Open App info → Battery and allow unrestricted background use if available.';
+
+  /// en: 'ADB commands'
+  String get adbTitle => 'ADB commands';
+
+  /// en: 'If the app is missing from the list'
+  String get adbSubtitle => 'If the app is missing from the list';
+
+  /// en: 'On a trusted computer with ADB, connect this phone and authorize USB debugging. Run one command at a time. These commands only affect this app’s Android power exemption. Tap Check again when done.'
+  String get adbGuide =>
+      'On a trusted computer with ADB, connect this phone and authorize USB debugging. Run one command at a time. These commands only affect this app’s Android power exemption. Tap Check again when done.';
+
+  /// en: 'Add exemption'
+  String get adbAdd => 'Add exemption';
+
+  /// en: 'Check exemption (true means exempt)'
+  String get adbCheck => 'Check exemption (true means exempt)';
+
+  /// en: 'Remove exemption'
+  String get adbRemove => 'Remove exemption';
+
+  /// en: 'Reopen the page to load the app ID.'
+  String get adbMissing => 'Reopen the page to load the app ID.';
+
   /// en: 'Select All apps, find LocalSend · Winlaic and choose Don’t optimize.'
   String get batteryNote => 'Select All apps, find LocalSend · Winlaic and choose Don’t optimize.';
 

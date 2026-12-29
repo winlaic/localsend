@@ -158,6 +158,8 @@ class BackgroundReceiving {
 
   static Future<bool> settings(String target) async => await _channel.invokeMethod<bool>('settings', target) ?? false;
 
+  static Future<String?> openBatterySettings(String target) => _channel.invokeMethod<String>('batterySettings', target);
+
   static Future<void> request(String id, String sender, int count, bool message) async {
     _pending = id;
     bool shown = false;
