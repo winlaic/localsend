@@ -8,6 +8,8 @@
     <string name="receiving_title">LocalSend · 后台接收</string>
     <string name="receiving_stop">停止接收</string>
     <string name="receiving_from">来自 %1$s 的请求</string>
+    <string name="receiving_new_request">收到新的传输请求</string>
+    <string name="receiving_unlock">解锁后查看详情</string>
     <string name="receiving_message">点按查看消息</string>
     <string name="receiving_one_file">1 个文件 · 点按查看详情</string>
     <string name="receiving_files">%1$d 个文件 · 点按查看详情</string>

@@ -134,6 +134,8 @@ class ReceivingService : Service() {
             ACCEPT, DECLINE -> {
                 val id = intent.data?.lastPathSegment
                 if (id != null && id == pending) {
+                    // Before Android 12 an action posted while unlocked can outlive a screen lock.
+                    if (intent.action == ACCEPT && legacyAcceptLocked()) return START_STICKY
                     ReceiverRuntime.event("decision", mapOf("id" to id, "accept" to (intent.action == ACCEPT)))
                 } else if (pending == null && !foreground) stopSelf()
             }
@@ -212,11 +214,20 @@ class ReceivingService : Service() {
         return builder.build()
     }
 
+    private fun legacyAcceptLocked() =
+        Build.VERSION.SDK_INT < 31 && getSystemService(KeyguardManager::class.java).isDeviceLocked
+
     fun showRequest(id: String, sender: String, count: Int, message: Boolean): Boolean {
         if (stopping || !ReceivingSettings.wanted(this) || !ReceivingSettings.notifications(this)) return false
         // SystemUI may group previous results with a new request, hiding both actions.
         notifications.cancel(RESULT_ID)
         pending = id
+        // Let SystemUI choose between details and an action-free preview using
+        // the user's lock-screen privacy settings, including after unlocking.
+        val preview = builder(REQUESTS)
+            .setContentTitle(getString(R.string.receiving_new_request))
+            .setContentText(getString(R.string.receiving_unlock))
+            .build()
         val builder = builder(REQUESTS)
             .setContentTitle(getString(R.string.receiving_from, sender))
             .setContentText(when {
@@ -225,9 +236,10 @@ class ReceivingService : Service() {
                 else -> getString(R.string.receiving_files, count)
             })
             .setPriority(Notification.PRIORITY_HIGH)
-            .setVisibility(Notification.VISIBILITY_SECRET)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(preview)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.receiving_decline), action(DECLINE, id))
-        if (!message) {
+        if (!message && !legacyAcceptLocked()) {
             val accept = Notification.Action.Builder(null, getString(R.string.receiving_accept), action(ACCEPT, id))
             if (Build.VERSION.SDK_INT >= 31) accept.setAuthenticationRequired(true)
             builder.addAction(accept.build())

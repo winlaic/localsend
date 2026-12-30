@@ -8,6 +8,8 @@
     <string name="receiving_title">LocalSend · Receiving</string>
     <string name="receiving_stop">Stop</string>
     <string name="receiving_from">Request from %1$s</string>
+    <string name="receiving_new_request">New transfer request</string>
+    <string name="receiving_unlock">Unlock to view details</string>
     <string name="receiving_message">Tap to view the message</string>
     <string name="receiving_one_file">1 file · Tap to review</string>
     <string name="receiving_files">%1$d files · Tap to review</string>

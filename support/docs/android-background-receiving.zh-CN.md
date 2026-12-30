@@ -369,3 +369,19 @@ adb shell cmd deviceidle whitelist -org.localsend.localsend_app.winlaic
 **回归验证**。在 Android 15 ARM64 模拟器上从 683 版覆盖升级到 693 版，断网时从快捷开关启动接收，依次切换移动数据、测试 VPN、Wi-Fi、离线和移动数据，接收进程保持不变。向模拟器的 VPN 接口地址发送 256 KiB 文件，从通知接受后，落盘文件与发送端的 SHA-256 一致。单独启用 Wi-Fi 或移动数据时，本机组播公告均触发注册回连。手动停止后端口关闭，组播锁释放。
 
 **验证边界**。测试使用模拟器内的接口地址和本机组播回环，未验证跨运营商或特定 VPN 的端到端转发。监听状态只表明本机服务就绪。若两端单播可达但网络不转发组播，可以手动输入对方的 IP 地址。
+
+## 12. 锁屏接收请求（ARM64 构建 894）
+
+在有 PIN 的 Android 15 模拟器上，693 版收到文件请求时，系统记录显示接收请求通知的优先级为高，通知自身却标记为 `VISIBILITY_SECRET`。即使允许锁屏显示详情，锁屏上也看不到这条请求。解锁后，同一条通知出现在通知栏。
+
+894 版保留原有的“接收请求”渠道，改用 [VISIBILITY_PRIVATE 和 setPublicVersion](https://developer.android.com/develop/ui/compose/notifications/create-notification#lockscreenNotification)。由系统根据用户的锁屏隐私偏好选择通知内容。无需在应用里重复设置。
+
+| 系统设置 | 锁屏回归检查 |
+| --- | --- |
+| 显示详情 | 能看到发送者和文件数量。消息仅显示查看提示。 |
+| 隐藏敏感内容 | 仅提示有新的传输请求，不包含发送者、文件信息、消息正文或操作按钮。 |
+| 不显示锁屏通知 | 锁屏不显示请求。解锁后在请求超时前仍能查看。 |
+
+**验证方法**。将应用退到后台，锁屏后从另一端发起请求，在 90 秒内点亮屏幕查看提醒，解锁后检查通知并接收或拒绝。对每种隐私设置重复。Android 12 及以上使用 [setAuthenticationRequired](https://developer.android.com/reference/android/app/Notification.Action.Builder#setAuthenticationRequired(boolean)) 保护“全部接收”。较早版本在安全锁屏时不提供直接接收按钮，并在处理按钮事件时重新检查锁定状态。锁屏展示和息屏自动亮屏是两项不同的系统行为，应用不会强制亮屏。
+
+**894 版验证结果**。在同一台 Android 15 ARM64 模拟器上从 693 版覆盖安装，保留已有通知渠道。锁屏后发送一个 256 KiB 文件，在请求待确认时切换上述三种设置，观察到通知随系统选择显示详情、隐藏详情或完全隐藏。锁屏点击“全部接收”后先出现 PIN 验证，解锁前文件未落盘，解锁后接收文件的 SHA-256 与发送端一致。解锁状态下再次发起请求，系统正常显示横幅。未覆盖各厂商真机和 Android 12 以下系统。
