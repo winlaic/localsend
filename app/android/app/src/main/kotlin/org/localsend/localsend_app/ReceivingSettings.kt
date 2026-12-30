@@ -75,9 +75,7 @@ internal object ReceivingSettings {
             "lan" to lan(ctx), "notifications" to notifications(ctx),
             "exempt" to power.isIgnoringBatteryOptimizations(ctx.packageName),
             "restricted" to (Build.VERSION.SDK_INT >= 28 && ctx.getSystemService(ActivityManager::class.java).isBackgroundRestricted),
-            "saving" to power.isPowerSaveMode,
-            "connected" to (service?.connected == true),
-            "multicast" to (service?.multicastHeld == true)
+            "saving" to power.isPowerSaveMode
         )
     }
 

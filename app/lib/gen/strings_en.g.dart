@@ -367,11 +367,8 @@ class Translations$backgroundReceiving$en {
   /// en: 'Starting…'
   String get starting => 'Starting…';
 
-  /// en: 'Listening on the local network'
-  String get online => 'Listening on the local network';
-
-  /// en: 'Waiting for Wi-Fi or Ethernet'
-  String get waiting => 'Waiting for Wi-Fi or Ethernet';
+  /// en: 'Listening for transfers'
+  String get listening => 'Listening for transfers';
 
   /// en: '{n} min left'
   String minutes({required Object n}) => '${n} min left';

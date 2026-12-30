@@ -67,8 +67,7 @@ String receivingStatus(Map<String, dynamic> status) {
   final labels = t.backgroundReceiving;
   if (status['enabled'] != true) return labels.off;
   if (status['ready'] != true) return labels.starting;
-  if (status['connected'] != true) return labels.waiting;
-  return labels.online;
+  return labels.listening;
 }
 
 class BackgroundReceivingPage extends StatefulWidget {

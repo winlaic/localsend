@@ -78,10 +78,10 @@ class BackgroundReceiving {
           }
         case 'network':
           if (!enabled || container.read(serverProvider) == null) return;
-          container.redux(localIpProvider).dispatch(InitLocalIpAction());
+          unawaited(container.redux(localIpProvider).dispatchAsync(FetchLocalIpAction()));
           await container.notifier(serverProvider).ensureRunning();
+          if (!enabled || container.read(serverProvider) == null) return;
           container.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
-          await refresh();
         case 'decision':
           await _decide(call.arguments['id'] as String, call.arguments['accept'] as bool);
       }

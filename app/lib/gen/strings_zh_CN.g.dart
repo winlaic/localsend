@@ -327,9 +327,7 @@ class Translations$backgroundReceiving$zh_CN extends Translations$backgroundRece
   @override
   String get starting => '正在启动…';
   @override
-  String get online => '正在监听局域网';
-  @override
-  String get waiting => '等待连接 Wi-Fi 或以太网';
+  String get listening => '正在监听接收请求';
   @override
   String minutes({required Object n}) => '剩余 ${n} 分钟';
   @override

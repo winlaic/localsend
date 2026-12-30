@@ -14,7 +14,7 @@ import android.net.wifi.WifiManager
 import android.os.*
 import android.util.Log
 
-/** Same-process foreground owner for discovery and incoming LAN requests. */
+/** Same-process foreground owner for discovery and incoming requests. */
 class ReceivingService : Service() {
     companion object {
         const val STATUS = "localsend_receiving"
@@ -55,46 +55,61 @@ class ReceivingService : Service() {
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private val main = Handler(Looper.getMainLooper())
-    private val networks = mutableSetOf<Network>()
-    val connected get() = networks.isNotEmpty()
     private var multicast: WifiManager.MulticastLock? = null
-    val multicastHeld get() = multicast?.isHeld == true
     private var wake: PowerManager.WakeLock? = null
     private var progress: String? = null
     private var pending: String? = null
     private var stopping = false
+    private var foreground = false
     private var registered = false
     private val expired = Runnable { disable(this) }
     private val initTimeout = Runnable { if (!ReceiverRuntime.ready) failed() }
     private val networkChanged = Runnable {
+        if (instance !== this || stopping) return@Runnable
         if (!ReceivingSettings.lan(this) || !ReceivingSettings.notifications(this)) {
             disable(this)
             return@Runnable
         }
-        if (networks.any { connectivity.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }) {
-            if (!multicastHeld) {
-                try {
-                    multicast = applicationContext.getSystemService(WifiManager::class.java)
-                        ?.createMulticastLock("LocalSend:discovery")?.apply { setReferenceCounted(false); acquire() }
-                } catch (e: RuntimeException) {
-                    Log.w("LocalSend", "Wi-Fi multicast lock unavailable", e)
-                }
-            }
-        } else releaseMulticast()
         ReceiverRuntime.event("network")
-        refresh()
     }
     private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = changed(network, true)
-        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = changed(network, true)
-        override fun onLost(network: Network) = changed(network, false)
-        private fun changed(network: Network, available: Boolean) {
-            main.post {
-                if (instance !== this@ReceivingService || stopping) return@post
-                if (available) networks.add(network) else networks.remove(network)
-                main.removeCallbacks(networkChanged)
-                main.postDelayed(networkChanged, 400)
-            }
+        override fun onAvailable(network: Network) = changed()
+        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = changed()
+        override fun onLost(network: Network) = changed()
+        private fun changed() {
+            main.removeCallbacks(networkChanged)
+            main.postDelayed(networkChanged, 400)
+        }
+    }
+
+    // Network events refresh discovery. Neither the callback nor Wi-Fi multicast
+    // support is a prerequisite for listening on the wildcard sockets.
+    private fun watchNetworks() {
+        if (registered) return
+        try {
+            val request = NetworkRequest.Builder().apply {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    clearCapabilities()
+                } else {
+                    removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    removeCapability(NetworkCapabilities.NET_CAPABILITY_TRUSTED)
+                    removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
+                }
+            }.build()
+            connectivity.registerNetworkCallback(request, callback)
+            registered = true
+        } catch (e: RuntimeException) {
+            Log.w("LocalSend", "Network change notifications unavailable", e)
+        }
+    }
+
+    private fun acquireMulticast() {
+        if (multicast?.isHeld == true) return
+        try {
+            multicast = applicationContext.getSystemService(WifiManager::class.java)
+                ?.createMulticastLock("LocalSend:discovery")?.apply { setReferenceCounted(false); acquire() }
+        } catch (e: RuntimeException) {
+            Log.w("LocalSend", "Wi-Fi multicast lock unavailable", e)
         }
     }
 
@@ -120,7 +135,7 @@ class ReceivingService : Service() {
                 val id = intent.data?.lastPathSegment
                 if (id != null && id == pending) {
                     ReceiverRuntime.event("decision", mapOf("id" to id, "accept" to (intent.action == ACCEPT)))
-                } else if (pending == null && !registered) stopSelf()
+                } else if (pending == null && !foreground) stopSelf()
             }
             else -> {
                 if (!ReceivingSettings.wanted(this) || !ReceivingSettings.lan(this) || !ReceivingSettings.notifications(this)) {
@@ -132,16 +147,12 @@ class ReceivingService : Service() {
                     if (Build.VERSION.SDK_INT >= 29) {
                         startForeground(STATUS_ID, status(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
                     } else startForeground(STATUS_ID, status())
+                    foreground = true
                     main.removeCallbacks(expired)
                     val end = ReceivingSettings.deadline(this)
                     if (end != 0L) main.postDelayed(expired, (end - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-                    if (!registered) {
-                        connectivity.registerNetworkCallback(NetworkRequest.Builder()
-                            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
-                            .build(), callback)
-                        registered = true
-                    }
+                    watchNetworks()
+                    acquireMulticast()
                     ReceiverRuntime.start(this)
                     main.removeCallbacks(initTimeout)
                     main.postDelayed(initTimeout, 30_000)
@@ -169,7 +180,7 @@ class ReceivingService : Service() {
     }
 
     fun refresh() {
-        if (registered) notifications.notify(STATUS_ID, status())
+        if (foreground) notifications.notify(STATUS_ID, status())
         QuickTileService.refresh(this)
     }
 
@@ -191,11 +202,7 @@ class ReceivingService : Service() {
 
     private fun status(): Notification {
         val end = ReceivingSettings.deadline(this)
-        val text = progress ?: getString(when {
-            !ReceiverRuntime.ready -> R.string.receiving_starting
-            networks.isEmpty() -> R.string.receiving_waiting
-            else -> R.string.receiving_ready
-        })
+        val text = progress ?: getString(if (ReceiverRuntime.ready) R.string.receiving_ready else R.string.receiving_starting)
         val builder = builder(STATUS).setContentTitle(getString(R.string.receiving_title))
             .setContentText(text).setOngoing(true).setOnlyAlertOnce(true)
         if (!stopping) builder.addAction(android.R.drawable.ic_media_pause, getString(R.string.receiving_stop), action(STOP))
@@ -258,7 +265,7 @@ class ReceivingService : Service() {
     }
 
     private fun releaseMulticast() {
-        if (multicastHeld) multicast?.release()
+        if (multicast?.isHeld == true) multicast?.release()
         multicast = null
     }
 

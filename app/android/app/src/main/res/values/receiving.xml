@@ -4,8 +4,7 @@
     <string name="receiving_result">Transfer results</string>
     <string name="receiving_failed">Could not start receiving. Open LocalSend to check settings.</string>
     <string name="receiving_starting">Starting receiver…</string>
-    <string name="receiving_waiting">Waiting for Wi-Fi or Ethernet</string>
-    <string name="receiving_ready">Available on the local network</string>
+    <string name="receiving_ready">Listening for transfers</string>
     <string name="receiving_title">LocalSend · Receiving</string>
     <string name="receiving_stop">Stop</string>
     <string name="receiving_from">Request from %1$s</string>

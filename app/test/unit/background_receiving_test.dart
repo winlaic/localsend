@@ -1,8 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/settings/background_receiving_page.dart';
 import 'package:localsend_app/util/native/background_receiving.dart';
 
 void main() {
+  test('receiver status follows the listener even before a network appears', () {
+    final labels = t.backgroundReceiving;
+    expect(receivingStatus({}), labels.off);
+    expect(receivingStatus({'enabled': true}), labels.starting);
+    expect(receivingStatus({'enabled': true, 'ready': true}), labels.listening);
+  });
+
   test('ROM guides include sub-brands and a generic fallback', () {
     for (final entry in {
       'Xiaomi Redmi': ReceivingRom.xiaomi,

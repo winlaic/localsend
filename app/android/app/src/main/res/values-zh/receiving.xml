@@ -4,8 +4,7 @@
     <string name="receiving_result">传输结果</string>
     <string name="receiving_failed">后台接收启动失败，请打开 LocalSend 检查设置</string>
     <string name="receiving_starting">正在启动接收服务…</string>
-    <string name="receiving_waiting">等待连接 Wi-Fi 或以太网</string>
-    <string name="receiving_ready">可通过局域网接收文件</string>
+    <string name="receiving_ready">正在监听接收请求</string>
     <string name="receiving_title">LocalSend · 后台接收</string>
     <string name="receiving_stop">停止接收</string>
     <string name="receiving_from">来自 %1$s 的请求</string>
